@@ -14,6 +14,7 @@ SDL3's Linux video drivers require X11, Wayland, or KMS/DRM. Many embedded Linux
 | Subsystem | Backend | Notes |
 |-----------|---------|-------|
 | Video | `src/video/sdl2/` | Window management, display enumeration, GL context, event pump |
+| Vulkan surfaces | `src/video/sdl2/` | For applications with their own Vulkan renderer; through SDL2 or `VK_KHR_display` (needs `SDL_VULKAN=ON`) |
 | Audio | `src/audio/sdl2/` | Device management via `SDL2_QueueAudio` |
 | Joystick | `src/joystick/sdl2/` | Delegates to SDL2's evdev path, injects SDL2 gamepad mappings into SDL3 |
 | GPU | `src/gpu/gles/` | GLES 3.x via SPIRV-Cross (SPIR-V to GLSL ES transpilation) |
@@ -71,6 +72,7 @@ The key CMake options:
 |--------|---------|-------------|
 | `SDL_SDL2_BACKEND` | `OFF` | Enable the SDL2-delegating backends for video, audio, and joystick |
 | `SDL_SPIRV_CROSS_DIR` | (empty) | Path to SPIRV-Cross source tree (required when `SDL_SDL2_BACKEND=ON`) |
+| `SDL_VULKAN` | `ON` | Vulkan windows and surfaces for applications with their own Vulkan renderer. The commands here turn it off. |
 
 When `SDL_SDL2_BACKEND` is enabled, the native X11/Wayland/KMS video drivers, ALSA/PulseAudio/PipeWire audio drivers, and HIDAPI joystick driver are automatically disabled to avoid conflicts.
 
@@ -101,6 +103,8 @@ make -j$(nproc)
 | `SDL3SHIM_SDL2_LIB` | Usually | Full path to the real SDL2 shared library (e.g. `/usr/lib/libSDL2-2.0.so.0`). Required when sdl2-compat provides the system `libSDL2` to avoid circular loading. If unset, falls back to `libSDL2-2.0.so.0` via normal library search. |
 | `SDL3SHIM_SDL2_VIDEODRIVER` | No | Passed through to SDL2 as `SDL_VIDEODRIVER` before SDL2 init. Useful for selecting SDL2's video backend (e.g. `fbdev`, `kmsdrm`, `x11`). |
 | `SDL3SHIM_SDL2_AUDIODRIVER` | No | Passed through to SDL2 as `SDL_AUDIODRIVER` before SDL2 init. Useful for selecting SDL2's audio backend (e.g. `alsa`, `pulseaudio`, `pipewire`). |
+| `SDL3SHIM_VULKAN` | No | Where Vulkan surfaces come from: `sdl2` (the host SDL2's Vulkan support) or `display` (`VK_KHR_display`). By default `sdl2` is tried first, then `display`. |
+| `SDL_VULKAN_DISPLAY` | No | With `display`: index of the display to use. |
 | `LD_LIBRARY_PATH` | Usually | Should include the directory containing the built `libSDL3.so` and, if built from source, the SDL2 library. |
 
 ### Example Launch Script
@@ -123,6 +127,8 @@ The SDL2 backends load SDL2 at runtime via `dlopen` and call SDL2 functions thro
 
 **Video**: Creates SDL2 windows, proxies GL context creation, and translates SDL2 events (window, keyboard, mouse) into SDL3's internal event system.
 
+**Vulkan**: If the host SDL2 supports Vulkan for its video driver, surface creation is forwarded to it. Otherwise the backend loads the Vulkan loader itself and presents directly to the display with `VK_KHR_display`, while SDL2 still provides input. In that case it drops the DRM master that a KMSDRM SDL2 holds, so that the Vulkan driver can set the display mode.
+
 **Audio**: Opens SDL2 audio devices and feeds audio data through `SDL2_QueueAudio`.
 
 **Joystick**: Initializes SDL2's joystick and game controller subsystems, polls SDL2's cached joystick state each frame, and pushes axis/button/hat values into SDL3 via `SDL_SendJoystickAxis`/`Button`/`Hat`. Automatically injects SDL2's game controller mappings into SDL3 so `SDL_IsGamepad()` works for devices in SDL2's controller database.
@@ -135,7 +141,7 @@ The SDL2 backends load SDL2 at runtime via `dlopen` and call SDL2 functions thro
 - Some GPU copy/blit operations are not yet implemented
 - The SDL2 backend uses a single static command buffer (immediate-mode GLES), so multi-threaded rendering is not supported
 - The joystick driver does not support hot-plug detection of new devices after init
-- No Vulkan support (use the GLES GPU backend instead)
+- The SDL3 GPU API has no Vulkan driver here (it uses the GLES GPU backend); Vulkan is only for applications that render with it themselves
 
 ## License
 

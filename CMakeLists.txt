@@ -3565,6 +3565,11 @@ if(SDL_VIDEO)
     set(SDL_VIDEO_OPENGL_EGL 1)
     set(HAVE_OPENGLES TRUE)
     set(SDL_VIDEO_RENDER_OGL_ES2 1)
+    # Vulkan surfaces, through SDL2 or VK_KHR_display (src/video/sdl2/SDL_sdl2vulkan.c)
+    if(SDL_VULKAN)
+      set(SDL_VIDEO_VULKAN 1)
+      set(HAVE_VULKAN TRUE)
+    endif()
 
     # Mark libSDL3 as an interposer (DF_1_INTERPOSE). When a host process
     # also has libSDL2 in its global symbol scope — e.g. on muOS where
@@ -3592,7 +3597,8 @@ if(SDL_GPU)
     set(SDL_GPU_D3D12 1)
     set(HAVE_SDL_GPU TRUE)
   endif()
-  if(SDL_VIDEO_VULKAN)
+  # The SDL2 backend keeps its GLES GPU driver; Vulkan there is only for applications' own renderers
+  if(SDL_VIDEO_VULKAN AND NOT SDL_SDL2_BACKEND)
     sdl_glob_sources(
       "${SDL3_SOURCE_DIR}/src/gpu/vulkan/*.c"
       "${SDL3_SOURCE_DIR}/src/gpu/vulkan/*.h"

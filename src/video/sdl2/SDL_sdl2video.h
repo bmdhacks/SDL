@@ -220,6 +220,16 @@ extern int (*SDL2_GL_GetSwapInterval)(void);
 extern void *(*SDL2_GL_GetProcAddress)(const char *proc);
 extern void (*SDL2_GL_GetDrawableSize)(void *window, int *w, int *h);
 
+/* Vulkan */
+#ifdef SDL_VIDEO_VULKAN
+#include "../SDL_vulkan_internal.h"
+extern int (*SDL2_Vulkan_LoadLibrary)(const char *path);
+extern void *(*SDL2_Vulkan_GetVkGetInstanceProcAddr)(void);
+extern void (*SDL2_Vulkan_UnloadLibrary)(void);
+extern int (*SDL2_Vulkan_GetInstanceExtensions)(void *window, unsigned int *count, const char **names);
+extern int (*SDL2_Vulkan_CreateSurface)(void *window, VkInstance instance, VkSurfaceKHR *surface);
+#endif
+
 /* Events */
 extern int (*SDL2_PollEvent)(SDL2_Event *event);
 extern void (*SDL2_PumpEvents)(void);

@@ -9,6 +9,7 @@
 #include "../../events/SDL_windowevents_c.h"
 #include "SDL_sdl2video.h"
 #include "SDL_sdl2window.h"
+#include "SDL_sdl2vulkan.h"
 
 /* SDL2 window position constants */
 #define SDL2_WINDOWPOS_CENTERED  0x2FFF0000
@@ -30,6 +31,12 @@ bool SDL2_CreateSDLWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_Proper
     if (window->flags & SDL_WINDOW_OPENGL) {
         sdl2_flags |= SDL2_WINDOW_OPENGL;
     }
+#ifdef SDL_VIDEO_VULKAN
+    /* Only when SDL2 makes the surfaces: SDL2 builds without Vulkan support refuse such windows */
+    if ((window->flags & SDL_WINDOW_VULKAN) && SDL2_Vulkan_UsesSDL2()) {
+        sdl2_flags |= 0x10000000; /* SDL2_WINDOW_VULKAN */
+    }
+#endif
     if (window->flags & SDL_WINDOW_BORDERLESS) {
         sdl2_flags |= SDL2_WINDOW_BORDERLESS;
     }
@@ -68,6 +75,13 @@ bool SDL2_CreateSDLWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_Proper
     }
 
     data->sdl2_window_id = SDL2_GetWindowID ? SDL2_GetWindowID(data->sdl2_window) : 0;
+
+#ifdef SDL_VIDEO_VULKAN
+    /* SDL2 may have taken DRM master again while setting up its window */
+    if (window->flags & SDL_WINDOW_VULKAN) {
+        SDL2_Vulkan_ReleaseDisplay();
+    }
+#endif
 
     return true;
 }
