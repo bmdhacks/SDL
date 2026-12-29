@@ -359,8 +359,12 @@ bool SDL_Vulkan_Display_CreateSurface(void *vkGetInstanceProcAddr_,
             VkDisplayKHR *planeSupportedDisplays = NULL;
             uint32_t j;
 
-            // Check if plane is attached to a display, if not, continue.
-            if (displayPlaneProperties[i].currentDisplay == VK_NULL_HANDLE) {
+            /* Skip a plane that shows another display. A plane that shows none is fine as long as it
+             * supports ours (checked below): Mesa's VK_KHR_display only
+             * reports a plane's display once it has set the mode itself, so before the first surface
+             * every plane is unattached. */
+            if (displayPlaneProperties[i].currentDisplay != VK_NULL_HANDLE &&
+                displayPlaneProperties[i].currentDisplay != display) {
                 continue;
             }
 
