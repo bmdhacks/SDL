@@ -12,6 +12,7 @@
 #include "SDL_sdl2opengles.h"
 #include "SDL_sdl2framebuffer.h"
 #include "SDL_sdl2mouse.h"
+#include "SDL_sdl2vulkan.h"
 
 #include <dlfcn.h>
 #include <stdlib.h>  /* for getenv() */
@@ -60,6 +61,14 @@ int (*SDL2_GL_SetSwapInterval)(int interval) = NULL;
 int (*SDL2_GL_GetSwapInterval)(void) = NULL;
 void *(*SDL2_GL_GetProcAddress)(const char *proc) = NULL;
 void (*SDL2_GL_GetDrawableSize)(void *window, int *w, int *h) = NULL;
+
+#ifdef SDL_VIDEO_VULKAN
+int (*SDL2_Vulkan_LoadLibrary)(const char *path) = NULL;
+void *(*SDL2_Vulkan_GetVkGetInstanceProcAddr)(void) = NULL;
+void (*SDL2_Vulkan_UnloadLibrary)(void) = NULL;
+int (*SDL2_Vulkan_GetInstanceExtensions)(void *window, unsigned int *count, const char **names) = NULL;
+int (*SDL2_Vulkan_CreateSurface)(void *window, VkInstance instance, VkSurfaceKHR *surface) = NULL;
+#endif
 
 int (*SDL2_PollEvent)(SDL2_Event *event) = NULL;
 void (*SDL2_PumpEvents)(void) = NULL;
@@ -145,6 +154,15 @@ bool SDL2_LoadLibrary(void)
     LOAD_SDL2_SYM(SDL2_GL_GetProcAddress, SDL_GL_GetProcAddress);
     LOAD_SDL2_SYM(SDL2_GL_GetDrawableSize, SDL_GL_GetDrawableSize);
 
+#ifdef SDL_VIDEO_VULKAN
+    /* Vulkan (SDL2 builds without Vulkan support still export these, they just fail) */
+    LOAD_SDL2_SYM(SDL2_Vulkan_LoadLibrary, SDL_Vulkan_LoadLibrary);
+    LOAD_SDL2_SYM(SDL2_Vulkan_GetVkGetInstanceProcAddr, SDL_Vulkan_GetVkGetInstanceProcAddr);
+    LOAD_SDL2_SYM(SDL2_Vulkan_UnloadLibrary, SDL_Vulkan_UnloadLibrary);
+    LOAD_SDL2_SYM(SDL2_Vulkan_GetInstanceExtensions, SDL_Vulkan_GetInstanceExtensions);
+    LOAD_SDL2_SYM(SDL2_Vulkan_CreateSurface, SDL_Vulkan_CreateSurface);
+#endif
+
     /* Events */
     LOAD_SDL2_SYM(SDL2_PollEvent, SDL_PollEvent);
     LOAD_SDL2_SYM(SDL2_PumpEvents, SDL_PumpEvents);
@@ -226,6 +244,15 @@ static SDL_VideoDevice *SDL2_CreateDevice(void)
     device->GL_GetSwapInterval = SDL2_GLES_GetSwapInterval;
     device->GL_SwapWindow = SDL2_GLES_SwapWindow;
     device->GL_DestroyContext = SDL2_GLES_DestroyContext;
+
+#ifdef SDL_VIDEO_VULKAN
+    /* Vulkan */
+    device->Vulkan_LoadLibrary = SDL2_Vulkan_LoadLibrary_Impl;
+    device->Vulkan_UnloadLibrary = SDL2_Vulkan_UnloadLibrary_Impl;
+    device->Vulkan_GetInstanceExtensions = SDL2_Vulkan_GetInstanceExtensions_Impl;
+    device->Vulkan_CreateSurface = SDL2_Vulkan_CreateSurface_Impl;
+    device->Vulkan_DestroySurface = SDL2_Vulkan_DestroySurface_Impl;
+#endif
 
     /* Framebuffer */
     device->CreateWindowFramebuffer = SDL2_CreateWindowFramebuffer;
